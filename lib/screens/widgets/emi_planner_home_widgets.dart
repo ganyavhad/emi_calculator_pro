@@ -485,7 +485,7 @@ class _HeroPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.14),
+        color: Colors.white.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -859,19 +859,32 @@ class _Badge extends StatelessWidget {
 
 class _ScheduleView extends StatelessWidget {
   const _ScheduleView({
-    required this.rows,
+    required this.result,
     required this.canExpand,
     required this.expanded,
     required this.onToggle,
   });
 
-  final List<AmortizationYear> rows;
+  final LoanComputation result;
   final bool canExpand;
   final bool expanded;
   final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
+    final monthlyRate = result.annualRate / 1200;
+    final monthlySchedule = LoanSolver.buildMonthlySchedule(
+      principal: result.principal,
+      monthlyRate: monthlyRate,
+      months: result.months,
+      emi: result.emi,
+    );
+
+    final displayRows = expanded
+        ? monthlySchedule
+        : monthlySchedule.take(12).toList();
+    final canExpandLocal = monthlySchedule.length > 12;
+
     return Column(
       children: <Widget>[
         Container(
@@ -882,7 +895,8 @@ class _ScheduleView extends StatelessWidget {
           ),
           child: const Row(
             children: <Widget>[
-              Expanded(flex: 1, child: _HeadText('Yr')),
+              Expanded(flex: 1, child: _HeadText('Mo')),
+              Expanded(flex: 2, child: _HeadText('EMI')),
               Expanded(flex: 2, child: _HeadText('Principal')),
               Expanded(flex: 2, child: _HeadText('Interest')),
               Expanded(flex: 2, child: _HeadText('Balance')),
@@ -890,56 +904,73 @@ class _ScheduleView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 3),
-        for (final row in rows)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: AppPalette.border)),
-            ),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  flex: 1,
-                  child: Text(
-                    '${row.year}',
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
-                      color: AppPalette.ink3,
+        for (final month in displayRows)
+          GestureDetector(
+            onTap: () =>
+                _showMonthlyDetailsDialog(context, month, monthlySchedule),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppPalette.border)),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    flex: 1,
+                    child: Text(
+                      '${month.monthNumber}',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        color: AppPalette.ink3,
+                      ),
                     ),
                   ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    shortCurrency(row.principalPaid),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppPalette.emerald,
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      shortCurrency(month.emi),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppPalette.blue,
+                      ),
                     ),
                   ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    shortCurrency(row.interestPaid),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppPalette.amber,
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      shortCurrency(month.principalPaid),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppPalette.emerald,
+                      ),
                     ),
                   ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    shortCurrency(row.balance),
-                    style: const TextStyle(fontSize: 11, color: AppPalette.ink),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      shortCurrency(month.interestPaid),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppPalette.amber,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      shortCurrency(month.balance),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppPalette.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        if (canExpand) ...<Widget>[
+        if (canExpandLocal) ...<Widget>[
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
@@ -948,12 +979,13 @@ class _ScheduleView extends StatelessWidget {
               style: TextButton.styleFrom(
                 backgroundColor: AppPalette.surface2,
                 foregroundColor: AppPalette.blue,
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
                 ),
               ),
               child: Text(
-                expanded ? 'SHOW LESS ↑' : 'SHOW ALL YEARS ↓',
+                expanded ? 'SHOW LESS ↑' : 'SHOW ALL MONTHS ↓',
                 style: const TextStyle(
                   fontSize: 9,
                   fontWeight: FontWeight.w900,
@@ -963,6 +995,128 @@ class _ScheduleView extends StatelessWidget {
             ),
           ),
         ],
+      ],
+    );
+  }
+
+  void _showMonthlyDetailsDialog(
+    BuildContext context,
+    MonthlyEmi month,
+    List<MonthlyEmi> monthlySchedule,
+  ) {
+    final paidMonths = monthlySchedule.take(month.monthNumber);
+    final totalPrincipalPaid = paidMonths.fold<double>(
+      0,
+      (sum, item) => sum + item.principalPaid,
+    );
+    final totalInterestPaid = paidMonths.fold<double>(
+      0,
+      (sum, item) => sum + item.interestPaid,
+    );
+    final totalPaid = paidMonths.fold<double>(0, (sum, item) => sum + item.emi);
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppPalette.surface1,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        title: Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                'Month ${month.monthNumber} Details',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                  color: AppPalette.ink,
+                ),
+              ),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(
+                Icons.close_rounded,
+                size: 20,
+                color: AppPalette.ink3,
+              ),
+            ),
+          ],
+        ),
+        titlePadding: const EdgeInsets.fromLTRB(20, 12, 8, 4),
+        contentPadding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            _DialogDetailRow(
+              label: 'EMI Number',
+              value: '${month.monthNumber}',
+              color: AppPalette.blue,
+            ),
+            const SizedBox(height: 12),
+            _DialogDetailRow(
+              label: 'Total Principal Paid',
+              value: indianCurrency(totalPrincipalPaid),
+              color: AppPalette.emerald,
+            ),
+            const SizedBox(height: 12),
+            _DialogDetailRow(
+              label: 'Total Interest Paid',
+              value: indianCurrency(totalInterestPaid),
+              color: AppPalette.amber,
+            ),
+            const SizedBox(height: 12),
+            _DialogDetailRow(
+              label: 'Total Paid',
+              value: indianCurrency(totalPaid),
+              color: AppPalette.blue,
+            ),
+            const SizedBox(height: 12),
+            _DialogDetailRow(
+              label: 'Remaining Balance',
+              value: indianCurrency(month.balance),
+              color: AppPalette.ink,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DialogDetailRow extends StatelessWidget {
+  const _DialogDetailRow({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: <Widget>[
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: AppPalette.ink2,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w900,
+            color: color,
+          ),
+        ),
       ],
     );
   }
@@ -1597,6 +1751,7 @@ class _InsightsBody extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+          /*
           _InsightCard(
             icon: Icons.account_balance_rounded,
             iconColor: AppPalette.blue,
@@ -1620,6 +1775,7 @@ class _InsightsBody extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+          */
           _InsightCard(
             icon: Icons.schedule_rounded,
             iconColor: const Color(0xFF7A5E00),
@@ -1794,7 +1950,7 @@ class _InsightCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (badge != null) badge!,
+              ?badge,
             ],
           ),
           const SizedBox(height: 12),
@@ -1980,7 +2136,7 @@ class _QuoteChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.14),
+        color: Colors.white.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(

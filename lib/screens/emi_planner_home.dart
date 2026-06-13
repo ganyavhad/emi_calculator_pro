@@ -236,10 +236,8 @@ class _EmiPlannerHomeState extends State<EmiPlannerHome> {
                     _SplitView(result: result)
                   else
                     _ScheduleView(
-                      rows: _showAllSchedule
-                          ? result.schedule
-                          : result.schedule.take(4).toList(),
-                      canExpand: result.schedule.length > 4,
+                      result: result,
+                      canExpand: true,
                       expanded: _showAllSchedule,
                       onToggle: () {
                         setState(() {

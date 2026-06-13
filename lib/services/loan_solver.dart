@@ -187,6 +187,33 @@ class LoanSolver {
     return schedule;
   }
 
+  static List<MonthlyEmi> buildMonthlySchedule({
+    required double principal,
+    required double monthlyRate,
+    required int months,
+    required double emi,
+  }) {
+    var balance = principal;
+    final schedule = <MonthlyEmi>[];
+
+    for (var month = 1; month <= months; month++) {
+      final interest = balance * monthlyRate;
+      final principalSlice = math.min(balance, emi - interest);
+      balance = math.max(0, balance - principalSlice);
+
+      schedule.add(
+        MonthlyEmi(
+          monthNumber: month,
+          emi: emi,
+          principalPaid: principalSlice,
+          interestPaid: interest,
+          balance: balance,
+        ),
+      );
+    }
+    return schedule;
+  }
+
   static SimulationResult simulate({
     required LoanComputation result,
     double extraMonthly = 0,

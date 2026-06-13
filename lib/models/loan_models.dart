@@ -50,6 +50,22 @@ class AmortizationYear {
   final double balance;
 }
 
+class MonthlyEmi {
+  const MonthlyEmi({
+    required this.monthNumber,
+    required this.emi,
+    required this.principalPaid,
+    required this.interestPaid,
+    required this.balance,
+  });
+
+  final int monthNumber;
+  final double emi;
+  final double principalPaid;
+  final double interestPaid;
+  final double balance;
+}
+
 class HistoryEntry {
   const HistoryEntry({
     required this.mode,
