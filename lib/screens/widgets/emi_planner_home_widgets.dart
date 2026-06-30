@@ -1,39 +1,5 @@
 part of '../emi_planner_home.dart';
 
-class _StatusBar extends StatelessWidget {
-  const _StatusBar();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: AppPalette.surface1,
-      padding: const EdgeInsets.fromLTRB(26, 14, 26, 8),
-      child: Row(
-        children: const <Widget>[
-          Text(
-            '9:41',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w900,
-              color: AppPalette.ink,
-            ),
-          ),
-          Spacer(),
-          Icon(
-            Icons.signal_cellular_alt_rounded,
-            size: 16,
-            color: AppPalette.ink,
-          ),
-          SizedBox(width: 6),
-          Icon(Icons.wifi_rounded, size: 15, color: AppPalette.ink),
-          SizedBox(width: 6),
-          Icon(Icons.battery_full_rounded, size: 18, color: AppPalette.ink),
-        ],
-      ),
-    );
-  }
-}
-
 class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.title,

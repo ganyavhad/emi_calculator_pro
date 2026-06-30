@@ -104,7 +104,6 @@ class _EmiPlannerHomeState extends State<EmiPlannerHome> {
   Widget _buildCalculatorScreen(BuildContext context, LoanComputation? result) {
     return Column(
       children: <Widget>[
-        const _StatusBar(),
         _TopBar(
           title: _titleForTab(_tab),
           subtitle: _subtitleForTab(result),
@@ -392,7 +391,6 @@ class _EmiPlannerHomeState extends State<EmiPlannerHome> {
     final monthlyIncome = _readDouble(_salaryController.text, fallback: 20000);
     return Column(
       children: <Widget>[
-        const _StatusBar(),
         _TopBar(
           title: 'Advisor Insights',
           subtitle: result == null
